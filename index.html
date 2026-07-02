@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Fruit Slice Mania — by Gamerz9211</title>
+<style>
+  :root{
+    --sky-top: #2d1b69;
+    --sky-bot: #ff6b9d;
+    --accent: #ffd93d;
+    --accent2: #6bffb8;
+    --card: rgba(20,10,40,0.55);
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{
+    margin:0; padding:0; height:100%; overflow:hidden;
+    font-family: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(180deg, var(--sky-top), var(--sky-bot));
+    touch-action:none;
+    user-select:none;
+  }
+  #gameCanvas{
+    display:block;
+    width:100vw; height:100vh;
+    touch-action:none;
+  }
+  .hud{
+    position:fixed; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding: 16px 18px;
+    pointer-events:none;
+    z-index:5;
+  }
+  .pill{
+    background: var(--card);
+    backdrop-filter: blur(6px);
+    border: 1.5px solid rgba(255,255,255,0.18);
+    border-radius: 14px;
+    padding: 8px 16px;
+    color:#fff;
+    font-family: 'Arial Rounded MT Bold', 'Segoe UI', -apple-system, Verdana, sans-serif;
+  }
+  .score-pill { font-size: 22px; font-weight:800; }
+  .score-pill .label{ font-size:10px; font-weight:600; opacity:0.75; letter-spacing:0.1em; text-transform:uppercase; display:block; }
+  .lives-pill{ font-size:20px; letter-spacing:4px; }
+  .combo-tag{
+    position:fixed; top: 70px; left:50%; transform:translateX(-50%);
+    font-family: 'Arial Rounded MT Bold', 'Segoe UI', -apple-system, Verdana, sans-serif; font-weight:800; font-size:26px;
+    color: var(--accent); text-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    opacity:0; pointer-events:none; z-index:6;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  .combo-tag.show{ opacity:1; transform:translateX(-50%) scale(1.1); }
+
+  .reward-screen{
+    position:fixed; inset:0; z-index:12;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding: 24px;
+    background: radial-gradient(120% 100% at 50% 0%, rgba(255,217,61,0.3), rgba(45,27,105,0.9) 60%), rgba(15,8,30,0.7);
+    backdrop-filter: blur(4px);
+  }
+  .reward-card{
+    background: rgba(255,255,255,0.08);
+    border: 1.5px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 28px 26px;
+    max-width: 350px;
+  }
+  .reward-emoji{ font-size:48px; margin-bottom:6px; }
+  .reward-title{ font-family: 'Arial Rounded MT Bold', 'Segoe UI', -apple-system, Verdana, sans-serif; font-weight:800; font-size:24px; color:#fff; margin:0 0 8px; }
+  .reward-desc{ color:rgba(255,255,255,0.85); font-size:13px; line-height:1.6; margin-bottom:18px; }
+  .code-box{
+    background: rgba(0,0,0,0.35); border: 2px dashed var(--accent);
+    border-radius: 12px; padding: 12px 10px; margin-bottom: 18px;
+    font-family: 'Courier New', Courier, monospace; font-weight:800; font-size:20px;
+    letter-spacing:0.05em; color: var(--accent);
+  }
+  .reward-note{ color:rgba(255,255,255,0.6); font-size:11px; margin-bottom:18px; }
+
+  .start-screen, .over-screen{
+    position:fixed; inset:0; z-index:10;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding: 24px;
+    background: radial-gradient(120% 100% at 50% 0%, rgba(255,107,157,0.35), rgba(45,27,105,0.85) 60%), rgba(15,8,30,0.65);
+    backdrop-filter: blur(4px);
+  }
+  .hidden{ display:none !important; }
+  .logo{
+    font-family: 'Arial Rounded MT Bold', 'Segoe UI', -apple-system, Verdana, sans-serif; font-weight:800; font-size: 36px;
+    color:#fff; margin:0 0 4px; line-height:1;
+    text-shadow: 0 4px 0 rgba(0,0,0,0.25);
+  }
+  .logo .hl{ color: var(--accent); }
+  .tagline{ color: rgba(255,255,255,0.85); font-size:14px; margin-bottom:26px; max-width:280px; }
+  .big-btn{
+    font-family: 'Arial Rounded MT Bold', 'Segoe UI', -apple-system, Verdana, sans-serif; font-weight:700; font-size:20px;
+    background: var(--accent); color:#2d1b69; border:none;
+    padding: 14px 38px; border-radius: 50px; cursor:pointer;
+    box-shadow: 0 6px 0 #d9a800, 0 10px 20px rgba(0,0,0,0.3);
+    transition: transform 0.1s ease;
+  }
+  .big-btn:active{ transform: translateY(4px); box-shadow: 0 2px 0 #d9a800; }
+  .rules{ margin-top:22px; color:rgba(255,255,255,0.7); font-size:12px; max-width:280px; line-height:1.6; }
+  .rules b{ color: var(--accent2); }
+  .final-score{ font-family: 'Arial Rounded MT Bold', 'Segoe UI', -apple-system, Verdana, sans-serif; font-weight:800; font-size:64px; color: var(--accent); margin: 4px 0; text-shadow: 0 4px 0 rgba(0,0,0,0.25);}
+  .best-line{ color:rgba(255,255,255,0.8); font-size:13px; margin-bottom:20px; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div class="hud" id="hud">
+  <div class="pill score-pill"><span class="label">Score</span><span id="scoreText">0</span></div>
+  <div class="pill lives-pill" id="livesText">❤️❤️❤️</div>
+</div>
+<div class="combo-tag" id="comboTag">Combo x2!</div>
+
+<div class="reward-screen hidden" id="rewardScreen">
+  <div class="reward-card">
+    <div class="reward-emoji">🎉</div>
+    <h2 class="reward-title">Congratulations!</h2>
+    <p class="reward-desc">You've crossed 200 points! Here's your Redeem code , Please use it in 30 seconds so it will work otherwise expire:</p>
+    <div class="code-box" id="rewardCode">XXXX-XXXX-XXXX-XXXX</div>
+    <button class="big-btn" id="rewardCloseBtn">Continue Game</button>
+  </div>
+</div>
+
+<div class="start-screen" id="startScreen">
+  <h1 class="logo">Fruit Slice Mania <span class="hl">— by Gamerz9211</span></h1>
+  <p class="tagline">Score 200 to Win Working Redeem Code For Free!!!</p>
+  <button class="big-btn" id="startBtn">Start Game</button>
+  <div class="rules">🍉🍊🍇 Slice fruits = earn points<br><b>Slice quickly</b> = combo bonus<br>💣 Don't touch it, or you'll lose a life!</div>
+</div>
+
+<div class="over-screen hidden" id="overScreen">
+  <div class="tagline" style="margin-bottom:0;">Game Over!</div>
+  <div class="final-score" id="finalScore">0</div>
+  <div class="best-line" id="bestLine">Best: 0</div>
+  <button class="big-btn" id="retryBtn">Play Again</button>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, DPR;
+
+  function generateRandomCode() {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let result = '';
+      for (let i = 0; i < 16; i++) {
+          result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result.match(/.{1,4}/g).join('-');
+  }
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W*DPR; canvas.height = H*DPR;
+    canvas.style.width = W+'px'; canvas.style.height = H+'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let actx;
+  function beep(freq, dur, type, vol){
+    try{
+      if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.value = vol || 0.08;
+      o.connect(g); g.connect(actx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.stop(actx.currentTime + dur);
+    }catch(e){}
+  }
+  function sliceSound(){ beep(500 + Math.random()*300, 0.12, 'triangle', 0.07); }
+  function bombSound(){ beep(90, 0.35, 'sawtooth', 0.12); }
+  function loseLifeSound(){ beep(180, 0.25, 'square', 0.09); }
+
+  const FRUIT_TYPES = [
+    { name:'watermelon', color:'#ff5e78', rind:'#3fae4a', r: 34 },
+    { name:'orange', color:'#ffa63d', rind:'#ff8c1a', r: 26 },
+    { name:'grape', color:'#8a5cf6', rind:'#6a3fd6', r: 20 },
+    { name:'lemon', color:'#ffe14d', rind:'#f7c400', r: 22 },
+    { name:'kiwi', color:'#9fd94a', rind:'#5a8a2c', r: 24 },
+    { name:'blueberry', color:'#4d7cff', rind:'#2f52c9', r: 18 },
+  ];
+
+  let objects = [], particles = [], trail = [];
+  let score = 0, lives = 3, best = parseInt(localStorage.getItem('fruitSliceBest')||'0',10)||0;
+  let combo = 0, comboTimer = 0, spawnTimer = 0, spawnInterval = 1100;
+  let running = false, elapsed = 0, lastTime = 0;
+  const REWARD_SCORE = 200;
+  let rewardShown = false, paused = false;
+
+  function updateHUD(){
+    scoreText.textContent = score;
+    livesText.textContent = '❤️'.repeat(Math.max(lives,0)) + '🖤'.repeat(Math.max(3-lives,0));
+    if(!rewardShown && score >= REWARD_SCORE){
+      rewardShown = true;
+      openReward();
+    }
+  }
+
+  function openReward(){
+    paused = true;
+    document.getElementById('rewardCode').textContent = generateRandomCode();
+    rewardScreen.classList.remove('hidden');
+  }
+  document.getElementById('rewardCloseBtn').addEventListener('click', () => {
+    rewardScreen.classList.add('hidden');
+    paused = false;
+  });
+
+  function resetGame(){
+    objects = []; particles = []; trail = [];
+    score = 0; lives = 3; combo = 0; comboTimer = 0;
+    spawnTimer = 0; spawnInterval = 1100; elapsed = 0;
+    rewardShown = false; paused = false;
+    rewardScreen.classList.add('hidden');
+    updateHUD();
+  }
+
+  const GRAVITY = 1500;
+
+  function spawnObject(){
+    const isBomb = Math.random() < 0.13;
+    const x = 60 + Math.random() * (W - 120);
+    const targetHeight = H * (0.28 + Math.random()*0.32);
+    const vy = -Math.sqrt(2 * GRAVITY * targetHeight);
+    const vx = (Math.random() - 0.5) * 260;
+    if(isBomb){
+      objects.push({ type:'bomb', x, y: H + 40, vx, vy, r: 28, rot: 0, rotSpeed: (Math.random()-0.5)*3.2, sliced:false });
+    } else {
+      const ft = FRUIT_TYPES[Math.floor(Math.random()*FRUIT_TYPES.length)];
+      objects.push({ type:'fruit', ftype: ft, x, y: H + 40, vx, vy, r: ft.r, rot: 0, rotSpeed: (Math.random()-0.5)*2.6, sliced:false });
+    }
+  }
+
+  function spawnParticles(x, y, color, count){
+    for(let i=0;i<count;i++){
+      const ang = Math.random()*Math.PI*2;
+      const spd = 2 + Math.random()*5;
+      particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - 2, life: 1, color, size: 3+Math.random()*4 });
+    }
+  }
+
+  function spawnBombParticles(x,y){
+    for(let i=0;i<26;i++){
+      const ang = Math.random()*Math.PI*2;
+      const spd = 3 + Math.random()*8;
+      particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, life: 1, color: Math.random()<0.5 ? '#ff6b3d' : '#333', size: 4+Math.random()*6 });
+    }
+  }
+
+  function showCombo(n){
+    comboTag.textContent = 'Combo x' + n + '!';
+    comboTag.classList.add('show');
+    clearTimeout(showCombo._t);
+    showCombo._t = setTimeout(()=>comboTag.classList.remove('show'), 500);
+  }
+
+  function endGame(){
+    running = false;
+    if(score > best){ best = score; localStorage.setItem('fruitSliceBest', best); }
+    finalScore.textContent = score;
+    bestLine.textContent = 'Best: ' + best;
+    overScreen.classList.remove('hidden');
+  }
+
+  function startGame(){
+    resetGame();
+    startScreen.classList.add('hidden');
+    overScreen.classList.add('hidden');
+    running = true;
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+
+  function pointFromEvent(e){ return e.touches ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY }; }
+  
+  let pointerActive = false;
+  function pointerDown(e){ pointerActive = true; const p = pointFromEvent(e); trail = [{x:p.x, y:p.y, t: performance.now()}]; }
+  function pointerMove(e){
+    if(!pointerActive) return;
+    const p = pointFromEvent(e);
+    const now = performance.now();
+    trail.push({x:p.x, y:p.y, t: now});
+    while(trail.length > 12) trail.shift();
+    trail = trail.filter(pt => now - pt.t < 120);
+    checkSlices(p.x, p.y);
+  }
+  function pointerUp(){ pointerActive = false; trail = []; }
+  
+  canvas.addEventListener('mousedown', pointerDown);
+  canvas.addEventListener('mousemove', pointerMove);
+  window.addEventListener('mouseup', pointerUp);
+  canvas.addEventListener('touchstart', (e)=>{ pointerDown(e); }, {passive:true});
+  canvas.addEventListener('touchmove', (e)=>{ pointerMove(e); }, {passive:true});
+  canvas.addEventListener('touchend', pointerUp, {passive:true});
+
+  function checkSlices(x, y){
+    if(!running || paused) return;
+    for(const obj of objects){
+      if(obj.sliced) continue;
+      const dx = obj.x - x, dy = obj.y - y;
+      if(dx*dx + dy*dy < (obj.r+14)*(obj.r+14)){
+        obj.sliced = true;
+        if(obj.type === 'bomb'){ spawnBombParticles(obj.x, obj.y); bombSound(); lives = 0; updateHUD(); shake(18); endGame(); }
+        else { sliceSound(); spawnParticles(obj.x, obj.y, obj.ftype.color, 16); combo++; comboTimer = 0.9; score += 10 + combo*2; if(combo >= 2) showCombo(combo); updateHUD(); }
+      }
+    }
+  }
+
+  let shakeAmt = 0;
+  function shake(amt){ shakeAmt = amt; }
+
+  function loop(now){
+    if(!running) return;
+    if(paused){ lastTime = now; requestAnimationFrame(loop); return; }
+    const dt = Math.min((now - lastTime)/1000, 0.033);
+    lastTime = now; elapsed += dt;
+    spawnInterval = Math.max(480, 1100 - elapsed*18);
+    spawnTimer += dt*1000;
+    if(spawnTimer > spawnInterval){ spawnTimer = 0; spawnObject(); if(elapsed > 12 && Math.random() < 0.3) spawnObject(); }
+    if(comboTimer > 0){ comboTimer -= dt; if(comboTimer <= 0) combo = 0; }
+
+    for(const obj of objects){
+      obj.vy += GRAVITY*dt; obj.x += obj.vx*dt; obj.y += obj.vy*dt; obj.rot += obj.rotSpeed*dt;
+      if(!obj.sliced && obj.y - obj.r > H + 60){ obj.sliced = true; if(obj.type === 'fruit'){ lives--; loseLifeSound(); updateHUD(); if(lives <= 0) endGame(); } }
+    }
+    objects = objects.filter(o => !o.sliced);
+    for(const p of particles){ p.vy += 24*dt; p.x += p.vx*60*dt; p.y += p.vy*60*dt; p.life -= dt*1.6; }
+    particles = particles.filter(p => p.life > 0);
+    if(shakeAmt > 0) shakeAmt *= 0.85;
+
+    ctx.clearRect(0,0,W,H);
+    ctx.save();
+    if(shakeAmt > 0.3) ctx.translate((Math.random()-0.5)*shakeAmt, (Math.random()-0.5)*shakeAmt);
+    for(const obj of objects){
+      ctx.save(); ctx.translate(obj.x, obj.y); ctx.rotate(obj.rot);
+      ctx.beginPath(); ctx.arc(0,0,obj.r,0,Math.PI*2);
+      ctx.fillStyle = obj.type==='fruit' ? obj.ftype.color : '#2b2b33'; ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = obj.type==='fruit' ? obj.ftype.rind : '#ff6b3d'; ctx.stroke();
+      ctx.restore();
+    }
+    for(const p of particles){ ctx.globalAlpha = Math.max(p.life,0); ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fillStyle = p.color; ctx.fill(); }
+    ctx.globalAlpha = 1;
+    if(trail.length > 1){ ctx.beginPath(); ctx.moveTo(trail[0].x, trail[0].y); for(let i=1;i<trail.length;i++) ctx.lineTo(trail[i].x, trail[i].y); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.stroke(); }
+    ctx.restore();
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+  </html>
+  
